@@ -187,7 +187,7 @@ def calc_myy_torch(photon_pt,photon_eta,photon_phi,photon_E):
     sumE = photon_E[0] + photon_E[1] # energy of diphoton system
     return torch.sqrt(sumE**2 - sump**2)/1000 #/1000 to go from MeV to GeV
 
-def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, validate):
+def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, myy_loss_weight, validate):
 
     """
     modification of mse_loss_l1 to include diphoton invariant mass
@@ -219,7 +219,7 @@ def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, va
             values = functional.relu(model_children[i](values))
             l1_loss += torch.mean(torch.abs(values))
 
-        loss = myy_loss + mse_loss + reg_param * l1_loss
+        loss = myy_loss_weight*myy_loss + mse_loss + reg_param * l1_loss
         return loss, myy_loss, l1_loss
     else:
         return myy_loss

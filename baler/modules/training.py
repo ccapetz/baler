@@ -85,7 +85,8 @@ def fit(
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=regular_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
 
         # Compute the loss-gradient with
@@ -128,7 +129,8 @@ def validate(model, test_dl, model_children, reg_param):
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=reg_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
             running_loss += loss.item()
 
