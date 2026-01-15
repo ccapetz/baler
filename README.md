@@ -10,6 +10,22 @@ Baler is a tool used to test the feasibility of compressing different types of s
 3. Decompress the file using the model at a later time
 4. Plot the performance of the compression/decompression
 
+## Quick Start
+
+```bash
+git clone https://github.com/baler-collaboration/baler.git
+cd baler
+pip install -r requirements.txt
+```-
+
+## Who should use Baler?
+
+Baler is designed for researchers and engineers working with large scientific datasets 
+who want to evaluate how well autoencoder-based compression performs on their data.
+It is especially useful for:
+- HPC and scientific computing workflows
+- Climate, physics, or simulation data
+- Machine-learning based compression research
 
 # Getting Started #
 **NOTE:** For the same performance and version as presented in our [Arxiv](https://arxiv.org/abs/2305.02283) paper, please use release [v1.0.0](https://github.com/baler-collaboration/baler/tree/v1.0.0) and the setup instructions given there. v1.0.0 also has a working docker implementation. We are currently experiencing some performance issues on the main branch compared.
