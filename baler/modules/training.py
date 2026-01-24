@@ -12,6 +12,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""
+Training loop for Baler autoencoder models.
+
+This module is responsible for:
+- Training the autoencoder on scientific data
+- Computing reconstruction loss
+- Performing optimization steps
+
+Note:
+This file handles training only.
+Compression and evaluation are handled in separate modules.
+"""
+
+
 import os
 import random
 import time
@@ -64,11 +78,22 @@ def fit(
     for idx, inputs in enumerate(tqdm(train_dl)):
         inputs = inputs.to(device)
 
+        # Sanity check: input batch should not be empty
+        assert inputs.numel() > 0,"Empty batch encountered during trainng"
+
         # Set the gradients to zero
         optimizer.zero_grad()
 
+        # ============================
+        # Forward Pass
+        # ============================
+
         # Compute the predicted outputs from the input data
         reconstructions = model(inputs)
+
+        # ============================
+        # Loss Computation
+        # ============================
 
         if (
             hasattr(config, "custom_loss_function")
@@ -85,10 +110,16 @@ def fit(
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=regular_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
 
-        # Compute the loss-gradient with
+        # ============================
+        # Backpropagation
+        # ============================
+
+        # Sanity check: loss should be finite
+        assert not torch.isnan(loss), "Loss became NaN during training"
         loss.backward()
 
         # Update the optimizer
@@ -121,14 +152,24 @@ def validate(model, test_dl, model_children, reg_param):
     with torch.no_grad():
         for idx, inputs in enumerate(tqdm(test_dl)):
             inputs = inputs.to(device)
+
+            # ============================
+            # Forward Pass (Validation)
+            # ============================
+
             reconstructions = model(inputs)
+
+            # ============================
+            # Loss Computation (Validation)
+            # ============================
 
             loss, _, _ = utils.mse_sum_loss_l1(
                 model_children=model_children,
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=reg_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
             running_loss += loss.item()
 
@@ -227,8 +268,8 @@ def train(model, variables, train_data, test_data, project_path, config):
                 train_data.shape[0], 1, train_data.shape[1], train_data.shape[2]
             )
     elif config.data_dimension == 1:
-        train_ds = torch.tensor(train_data, dtype=torch.float64, device=device)
-        valid_ds = torch.tensor(test_data, dtype=torch.float64, device=device)
+        train_ds = torch.tensor(train_data, dtype=torch.float32, device=device)
+        valid_ds = torch.tensor(test_data, dtype=torch.float32, device=device)
 
     # Pushing input data into the torch-DataLoader object and combines into one DataLoader object (a basic wrapper
     # around several DataLoader objects).
@@ -265,6 +306,10 @@ def train(model, variables, train_data, test_data, project_path, config):
     # Select Optimizer
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
+    # ============================
+    # Optimizer and Training Utilities
+    # ============================
+
     # Activate early stopping
     if config.early_stopping:
         early_stopping = utils.EarlyStopping(
@@ -285,6 +330,10 @@ def train(model, variables, train_data, test_data, project_path, config):
     # Registering hooks for activation extraction
     if config.activation_extraction:
         hooks = model.store_hooks()
+
+    # ============================
+    # Training and Validation Loop
+    # ============================
 
     for epoch in range(epochs):
         print(f"Epoch {epoch + 1} of {epochs}")
@@ -322,7 +371,10 @@ def train(model, variables, train_data, test_data, project_path, config):
             if early_stopping.early_stop:
                 break
 
-        ## Implementation to save models & values after every N epochs, where N is stored in 'intermittent_saving_patience':
+        # ============================
+        # Intermittent Model Saving
+        # ============================
+
         if intermittent_model_saving:
             if epoch % intermittent_saving_patience == 0:
                 path = os.path.join(project_path, f"model_{epoch}.pt")
