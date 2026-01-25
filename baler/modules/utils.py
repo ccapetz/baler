@@ -23,6 +23,28 @@ from torch import distributions as dist
 factor = 0.5
 min_lr = 1e-6
 
+def compute_mse(true_data, reconstructed_data):
+    """
+    Computes mean squared reconstruction error (MSE).
+
+    Evaluation meaning:
+    - Measures numerical reconstruction fidelity.
+    - Lower values indicate better reconstruction.
+
+    Note:
+    This metric does NOT enforce physical or domain-specific constraints.
+    """
+
+    # Sanity checks
+    assert true_data.shape == reconstructed_data.shape, \
+        "True and reconstructed data must have the same shape"
+
+    mse = torch.mean((true_data - reconstructed_data) ** 2)
+
+    assert not torch.isnan(mse), "MSE became NaN"
+    return mse
+
+
 
 def loss_function_swae(
     inputs,
@@ -34,6 +56,22 @@ def loss_function_swae(
     num_projections=2000,
     projection_dist="normal",
 ):
+    """
+    Computes reconstruction loss using Mean Squared Error (MSE)
+    combined with Sliced Wasserstein Distance (SWD) regularization.
+
+    Evaluation meaning:
+    - MSE measures numerical reconstruction accuracy.
+    - SWD encourages latent distribution alignment with a prior.
+
+    Note:
+    Improves latent structure but does NOT guarantee physical validity.
+    """
+    assert inputs.shape == reconstructions.shape, \
+        "Inputs and reconstructions must have the same shape"
+    assert z.shape[1] == latent_dim, "Latent dimension mismatch"
+
+
     batch_size = inputs.shape[0]
     bias_corr = batch_size * (batch_size - 1)
     reg_weight = reg_weight / bias_corr
@@ -49,6 +87,7 @@ def loss_function_swae(
     )
     loss = mse_sum_loss + recons_loss_l1 + swd_loss
     SWD = swd_loss
+    assert not torch.isnan(loss), "SWAE loss became NaN"
     return loss, mse_sum_loss, SWD
 
 
@@ -96,6 +135,10 @@ def mse_loss_emd_l1(model_children, true_data, reconstructed_data, reg_param, va
     Computes a sparse loss function consisting of three terms: the Earth Mover's Distance (EMD) loss between the
     true and reconstructed data, the mean squared error (MSE) loss between the reconstructed and true data, and a
     L1 regularization term on the output of a list of model children.
+    Note:
+    Earth Mover's Distance (EMD) captures distribution-level similarity
+    and is computationally expensive. Intended primarily for evaluation.
+
     Args: model_children (list): List of PyTorch modules representing the model architecture to be regularized.
     true_data (torch.Tensor): The ground truth data, with shape (batch_size, num_features). reconstructed_data (
     torch.Tensor): The reconstructed data, with shape (batch_size, num_features). reg_param (float): The weight of
@@ -109,6 +152,9 @@ def mse_loss_emd_l1(model_children, true_data, reconstructed_data, reg_param, va
 
         If validate is True, returns only the EMD loss as a float.
     """
+    assert true_data.shape == reconstructed_data.shape, \
+    "True and reconstructed data must have the same shape"
+
     mse = nn.MSELoss()
     mse_loss = mse(reconstructed_data, true_data)
     wasserstein_distance_list = [
@@ -141,6 +187,10 @@ def mse_loss_l1(model_children, true_data, reconstructed_data, reg_param, valida
     """
     Computes a sparse loss function consisting of two terms: the mean squared error (MSE) loss between the
     reconstructed and true data, and a L1 regularization term on the output of a list of model children.
+    Note:
+    This loss evaluates numerical reconstruction accuracy only.
+    It does NOT enforce any physical or domain-specific constraints.
+
     Args: model_children (list): List of PyTorch modules representing the model architecture to be regularized.
     true_data (torch.Tensor): The ground truth data, with shape (batch_size, num_features). reconstructed_data (
     torch.Tensor): The reconstructed data, with shape (batch_size, num_features). reg_param (float): The weight of
@@ -157,6 +207,9 @@ def mse_loss_l1(model_children, true_data, reconstructed_data, reg_param, valida
         - 0.
         - 0.
     """
+    assert true_data.shape == reconstructed_data.shape, \
+    "True and reconstructed data must have the same shape"
+
     mse = nn.MSELoss()
     mse_loss = mse(reconstructed_data, true_data)
 
@@ -191,7 +244,18 @@ def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, my
 
     """
     modification of mse_loss_l1 to include diphoton invariant mass
+    Evaluation meaning:
+    - m_yy term evaluates physics-relevant reconstruction quality.
+    - MSE term evaluates numerical feature-level accuracy.
+
+    Note:
+    This is a domain-specific evaluation metric.
+
     """
+    assert true_data.shape == reconstructed_data.shape, \
+        "True and reconstructed data must have the same shape"
+    assert myy_loss_weight >= 0, "m_yy loss weight must be non-negative"
+
     mse = nn.MSELoss()
     mse_loss = mse(reconstructed_data, true_data)
     # Assuming data format: [pt1, eta1, phi1, E1, pt2, eta2, phi2, E2]
@@ -220,13 +284,19 @@ def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, my
             l1_loss += torch.mean(torch.abs(values))
 
         loss = myy_loss_weight*myy_loss + mse_loss + reg_param * l1_loss
+        assert not torch.isnan(myy_loss), "Invariant mass loss became NaN"
         return loss, myy_loss, l1_loss
     else:
+        assert not torch.isnan(myy_loss), "Invariant mass loss became NaN"
         return myy_loss
 
 def mse_sum_loss_l1(model_children, true_data, reconstructed_data, reg_param, validate):
     """
     Computes the sum of mean squared error (MSE) loss and L1 regularization loss.
+    Evaluation meaning:
+    - MSE term measures numerical reconstruction fidelity.
+    - L1 term acts as a sparsity regularizer on encoder activations.
+
     Args:
         model_children (list): List of PyTorch modules representing the encoder network.
         true_data (tensor): Ground truth tensor of shape (batch_size, input_size).
@@ -243,6 +313,9 @@ def mse_sum_loss_l1(model_children, true_data, reconstructed_data, reg_param, va
             0 (int): Placeholder for MSE loss since it is not calculated during validation.
             0 (int): Placeholder for L1 loss since it is not calculated during validation.
     """
+    assert true_data.shape == reconstructed_data.shape, \
+        "True and reconstructed data must have the same shape"
+
     mse_sum = nn.MSELoss(reduction="sum")
     mse_loss = mse_sum(reconstructed_data, true_data)
     number_of_columns = true_data.shape[1]
