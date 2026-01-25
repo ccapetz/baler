@@ -19,6 +19,7 @@ import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from tqdm import tqdm
 from tqdm import trange
+from . import mnist_plotting
 
 
 def loss_plot(path_to_loss_data, output_path, config):
@@ -409,8 +410,14 @@ def plot_2D(project_path, config):
         #     tile_data_decompressed = data_decompressed[ind][0]
         # elif config.model_type == "dense":
         #     tile_data_decompressed = data_decompressed[ind][0]
-        tile_data = data[ind]
-        tile_data_decompressed = data_decompressed[ind]
+        for ind in trange(num_tiles):
+        # For MNIST data, we need to handle the extra dimension
+            if config.model_type == "convolutional":
+                tile_data = data[ind].squeeze()  # Remove the extra dimension
+                tile_data_decompressed = data_decompressed[ind].squeeze()  # Remove the extra dimension
+            else:
+                tile_data = data[ind]
+                tile_data_decompressed = data_decompressed[ind]
 
         diff = tile_data - tile_data_decompressed
 
@@ -438,12 +445,7 @@ def plot_2D(project_path, config):
 
 
 def plot(output_path, config):
-    """Runs the appropriate plotting function based on the data dimension 1D or 2D
-
-    Args:
-        output_path (path): The path to the project directory
-        config (dataclass): The config class containing attributes set in the config file
-    """
+    """Runs the appropriate plotting function based on the data dimension 1D or 2D"""
     if config.data_dimension == 1:
         plot_1D(output_path, config)
     elif config.data_dimension == 2:

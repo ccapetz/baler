@@ -131,25 +131,21 @@ def find_minmax(data):
 
 
 def normalize(data, custom_norm: bool):
-    """This function scales the data to be in the range [0,1], based on the Min Max normalization method. It finds
-    the minimum and maximum values of each column and computes the values according to: x_norm = (x - x_min) / (x_max
-    - x_min).
-
-    Args: data (ndarray): A dataset of type `ndarray`. custom_norm (boolean): If you want to do Min Max normalization
-    or any custom normalization. Custom normalization is not supported at the moment.
-
-    Returns: ndarray: If not custom_norm: Input data where every column is scaled to be in the range [0,
-    1]. Otherwise, the input data is returned
+    """This function scales the data to be in the range [0,1], based on the Min Max normalization method.
     """
-    data = np.array(data)
+    # Convert to float32 first to avoid uint8 division issues
+    data = np.array(data, dtype=np.float32)
+    
     if custom_norm:
         pass
     elif not custom_norm:
         true_min = np.min(data)
         true_max = np.max(data)
         feature_range = true_max - true_min
-        data = [((i - true_min) / feature_range) for i in data]
-        data = np.array(data)
+        # Avoid division by zero
+        if feature_range == 0:
+            return data - true_min
+        data = (data - true_min) / feature_range
     return data
 
 

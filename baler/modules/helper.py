@@ -433,6 +433,9 @@ def get_device():
     if torch.cuda.is_available():
         dev = "cuda:0"
         device = torch.device(dev)
+    # elif torch.backends.mps.is_available():
+    #     dev = "mps"
+    #     device = torch.device(dev)
     else:
         dev = "cpu"
         device = torch.device(dev)
@@ -583,6 +586,9 @@ def compress(model_path, config):
     with torch.no_grad():
         for idx, data_batch in enumerate(tqdm(data_dl)):
             data_batch = data_batch.to(device)
+
+            #float32
+            data_batch = data_batch.to(torch.float32)
 
             compressed_output = model.encode(data_batch)
 
