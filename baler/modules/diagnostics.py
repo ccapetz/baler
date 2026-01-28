@@ -9,11 +9,10 @@ import torch
 
 def get_mean_node_activations(input_dict: dict) -> dict:
     output_dict = {}
-    for kk in input_dict:
-        output_dict_layer = []
-        for node in input_dict[kk].T:
-            output_dict_layer.append(torch.mean(node).item())
-        output_dict[kk] = output_dict_layer
+    with torch.no_grad():
+        for kk, activations in input_dict.items():
+            mean_activations = activations.mean(dim = 0)
+            output_dict[kk] = mean_activations.detach().cpu().tolist()
     return output_dict
 
 
@@ -27,27 +26,24 @@ def dict_to_square_matrix(input_dict: dict) -> np.array:
         square_matrix (np.array)
     """
     means_dict = get_mean_node_activations(input_dict)
-    max_number_of_nodes = 0
+    max_number_of_nodes = max(len(v) for v in means_dict.values())
     number_of_layers = len(input_dict)
-    for kk in means_dict:
-        if len(means_dict[kk]) > max_number_of_nodes:
-            max_number_of_nodes = len(means_dict[kk])
-    square_matrix = np.empty((number_of_layers, max_number_of_nodes))
-    counter = 0
-    for kk in input_dict:
-        layer = np.array(means_dict[kk])
-        if len(layer) == max_number_of_nodes:
-            square_matrix[counter] = layer
-        else:
-            layer = np.append(
-                layer, np.zeros(max_number_of_nodes - len(layer)) + np.nan
-            )
-            square_matrix[counter] = layer
-        counter += 1
+    square_matrix = np.full(
+        (number_of_layers,max_number_of_nodes),
+        np.nan
+    )
+    for idx, layer_key in enumerate(means_dict):
+        layer = np.array(means_dict[layer_key])
+        square_matrix[idx, :len(layer)] = layer
+
     return square_matrix
 
 
 def plot(data: np.array, output_path: str) -> None:
+
+    assert data.ndim == 2,"Diagnostics input must be a 2-D array"
+
+    plt.ioff()
     nodes_numbers = np.array([0, 50, 100, 200])
     fig, ax = plt.subplots()
     NAP = ax.imshow(
@@ -71,7 +67,9 @@ def plot(data: np.array, output_path: str) -> None:
 
 
 def diagnose(input_path: str, output_path: str) -> None:
-    input = np.load(input_path)
+    data = np.load(input_path)
+    if isinstance(data, np.lib.npyio.NpzFile):
+        data = data[list(data.keys())[0]]
     plot(input, output_path)
     print(
         "Diagnostics saved as diagnostics.pdf in the diagnostics folder of your project."
