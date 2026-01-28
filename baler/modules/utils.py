@@ -172,6 +172,57 @@ def mse_loss_l1(model_children, true_data, reconstructed_data, reg_param, valida
     else:
         return mse_loss, 0, 0
 
+def calc_myy_torch(photon_pt,photon_eta,photon_phi,photon_E):
+    # first photon is [0], 2nd photon is [1] etc
+    px_0 = photon_pt[0]*torch.cos(photon_phi[0]) # x-component of photon[0] momentum
+    py_0 = photon_pt[0]*torch.sin(photon_phi[0]) # y-component of photon[0] momentum
+    pz_0 = photon_pt[0]*torch.sinh(photon_eta[0]) # z-component of photon[0] momentum
+    px_1 = photon_pt[1]*torch.cos(photon_phi[1]) # x-component of photon[1] momentum
+    py_1 = photon_pt[1]*torch.sin(photon_phi[1]) # y-component of photon[1] momentum
+    pz_1 = photon_pt[1]*torch.sinh(photon_eta[1]) # z-component of photon[1] momentum
+    sumpx = px_0 + px_1 # x-component of diphoton momentum
+    sumpy = py_0 + py_1 # y-component of diphoton momentum
+    sumpz = pz_0 + pz_1 # z-component of diphoton momentum 
+    sump = torch.sqrt(sumpx**2 + sumpy**2 + sumpz**2) # magnitude of diphoton momentum 
+    sumE = photon_E[0] + photon_E[1] # energy of diphoton system
+    return torch.sqrt(sumE**2 - sump**2)/1000 #/1000 to go from MeV to GeV
+
+def mse_loss_myy_l1(model_children, true_data, reconstructed_data, reg_param, myy_loss_weight, validate):
+
+    """
+    modification of mse_loss_l1 to include diphoton invariant mass
+    """
+    mse = nn.MSELoss()
+    mse_loss = mse(reconstructed_data, true_data)
+    # Assuming data format: [pt1, eta1, phi1, E1, pt2, eta2, phi2, E2]
+    true_pt = true_data[:, [0, 4]]      # [batch_size, 2]
+    true_eta = true_data[:, [1, 5]]     # [batch_size, 2] 
+    true_phi = true_data[:, [2, 6]]     # [batch_size, 2]
+    true_E = true_data[:, [3, 7]]       # [batch_size, 2]
+    
+    recon_pt = reconstructed_data[:, [0, 4]]   # [batch_size, 2]
+    recon_eta = reconstructed_data[:, [1, 5]]  # [batch_size, 2]
+    recon_phi = reconstructed_data[:, [2, 6]]  # [batch_size, 2]
+    recon_E = reconstructed_data[:, [3, 7]]    # [batch_size, 2]
+    
+    # Calculate myy for true and reconstructed data
+    true_myy = calc_myy_torch(true_pt, true_eta, true_phi, true_E)
+    recon_myy = calc_myy_torch(recon_pt, recon_eta, recon_phi, recon_E)
+    
+    # Myy-based loss (MSE between invariant masses)
+    myy_loss = mse(recon_myy, true_myy)
+
+    l1_loss = torch.Tensor(0)
+    values = true_data
+    if not validate:
+        for i in range(len(model_children)):
+            values = functional.relu(model_children[i](values))
+            l1_loss += torch.mean(torch.abs(values))
+
+        loss = myy_loss_weight*myy_loss + mse_loss + reg_param * l1_loss
+        return loss, myy_loss, l1_loss
+    else:
+        return myy_loss
 
 def mse_sum_loss_l1(model_children, true_data, reconstructed_data, reg_param, validate):
     """

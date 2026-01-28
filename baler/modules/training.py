@@ -85,7 +85,8 @@ def fit(
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=regular_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
 
         # Compute the loss-gradient with
@@ -128,7 +129,8 @@ def validate(model, test_dl, model_children, reg_param):
                 true_data=inputs,
                 reconstructed_data=reconstructions,
                 reg_param=reg_param,
-                validate=True,
+                #originally true, trying false
+                validate=False,
             )
             running_loss += loss.item()
 
@@ -227,8 +229,8 @@ def train(model, variables, train_data, test_data, project_path, config):
                 train_data.shape[0], 1, train_data.shape[1], train_data.shape[2]
             )
     elif config.data_dimension == 1:
-        train_ds = torch.tensor(train_data, dtype=torch.float64, device=device)
-        valid_ds = torch.tensor(test_data, dtype=torch.float64, device=device)
+        train_ds = torch.tensor(train_data, dtype=torch.float32, device=device)
+        valid_ds = torch.tensor(test_data, dtype=torch.float32, device=device)
 
     # Pushing input data into the torch-DataLoader object and combines into one DataLoader object (a basic wrapper
     # around several DataLoader objects).
