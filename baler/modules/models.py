@@ -125,15 +125,28 @@ class AE(nn.Module):
         self.activations = {}
 
         # encoder
-        self.en1 = nn.Linear(n_features, 200, dtype=torch.float64)
-        self.en2 = nn.Linear(200, 100, dtype=torch.float64)
-        self.en3 = nn.Linear(100, 50, dtype=torch.float64)
-        self.en4 = nn.Linear(50, z_dim, dtype=torch.float64)
+        self.en1 = nn.Linear(n_features, 200, dtype=torch.float32)
+        self.en2 = nn.Linear(200, 100, dtype=torch.float32)
+        self.en3 = nn.Linear(100, 50, dtype=torch.float32)
+        self.en4 = nn.Linear(50, z_dim, dtype=torch.float32)
+        
+        # Initialize weights properly
+        nn.init.xavier_uniform_(self.en1.weight)
+        nn.init.xavier_uniform_(self.en2.weight)
+        nn.init.xavier_uniform_(self.en3.weight)
+        nn.init.xavier_uniform_(self.en4.weight)
+        
         # decoder
-        self.de1 = nn.Linear(z_dim, 50, dtype=torch.float64)
-        self.de2 = nn.Linear(50, 100, dtype=torch.float64)
-        self.de3 = nn.Linear(100, 200, dtype=torch.float64)
-        self.de4 = nn.Linear(200, n_features, dtype=torch.float64)
+        self.de1 = nn.Linear(z_dim, 50, dtype=torch.float32)
+        self.de2 = nn.Linear(50, 100, dtype=torch.float32)
+        self.de3 = nn.Linear(100, 200, dtype=torch.float32)
+        self.de4 = nn.Linear(200, n_features, dtype=torch.float32)
+        
+        # Initialize weights properly
+        nn.init.xavier_uniform_(self.de1.weight)
+        nn.init.xavier_uniform_(self.de2.weight)
+        nn.init.xavier_uniform_(self.de3.weight)
+        nn.init.xavier_uniform_(self.de4.weight)
 
         self.n_features = n_features
         self.z_dim = z_dim
@@ -412,18 +425,18 @@ class FPGA_prototype_model(nn.Module):
         super(FPGA_prototype_model, self).__init__(*args, **kwargs)
 
         # encoder
-        self.en1 = nn.Linear(n_features, 20, dtype=torch.float64)
+        self.en1 = nn.Linear(n_features, 20, dtype=torch.float32)
         self.en_act1 = nn.ReLU()
-        self.en2 = nn.Linear(20, 10, dtype=torch.float64)
+        self.en2 = nn.Linear(20, 10, dtype=torch.float32)
         self.en_act2 = nn.ReLU()
-        self.en3 = nn.Linear(10, z_dim, dtype=torch.float64)
+        self.en3 = nn.Linear(10, z_dim, dtype=torch.float32)
 
         # decoder
-        self.de1 = nn.Linear(z_dim, 10, dtype=torch.float64)
+        self.de1 = nn.Linear(z_dim, 10, dtype=torch.float32)
         self.de_act1 = nn.ReLU()
-        self.de2 = nn.Linear(10, 20, dtype=torch.float64)
+        self.de2 = nn.Linear(10, 20, dtype=torch.float32)
         self.de_act2 = nn.ReLU()
-        self.de3 = nn.Linear(20, n_features, dtype=torch.float64)
+        self.de3 = nn.Linear(20, n_features, dtype=torch.float32)
 
         self.n_features = n_features
         self.z_dim = z_dim

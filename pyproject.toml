@@ -21,6 +21,7 @@ numpy = "1.23.5"
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.2.1"
 black = "^23.1.0"
+ipykernel = "^6.29.5"
 
 [tool.poetry.extras]
 hls4ml = [ "hls4ml", "tensorflow" ]
